@@ -1,0 +1,16 @@
+[project]
+name = "build123d-part"
+version = "0.1.0"
+description = "Parametric 3D-print part authored in build123d, with a dimension-verifying build harness."
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "build123d>=0.7",
+]
+
+# The model + its dimensional intent live in src/part.py.
+# The reusable build/verify/export harness lives in cad_kit/.
+# Run everything through the justfile: `just verify`, `just all`.
+
+[tool.uv]
+# build123d pulls in cadquery-ocp (large OpenCASCADE wheels); first sync is slow.
+package = false

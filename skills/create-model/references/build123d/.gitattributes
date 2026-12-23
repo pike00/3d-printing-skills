@@ -1,0 +1,28 @@
+# Binary / non-mergeable artifacts. Mark them so git won't try to diff or
+# auto-merge them, and so line-ending normalization never touches them.
+#
+# ASCII STL is technically text, but a multi-MB mesh diff is noise — treat it as
+# an opaque artifact like the binary formats.
+*.stl    -text -diff
+*.3mf    -text -diff
+*.step   -text -diff
+*.stp    -text -diff
+*.gcode  -text -diff
+*.bgcode -text -diff
+*.png    -text -diff
+
+# Sources are the truth — plain text, diff and merge them normally.
+*.py     text
+*.svg    text
+
+# ---------------------------------------------------------------------------
+# Git LFS upgrade path (git-lfs is NOT installed on this host yet).
+# Once `git lfs install` has been run, replace the binary lines above with:
+#
+#   *.stl   filter=lfs diff=lfs merge=lfs -text lockable
+#   *.step  filter=lfs diff=lfs merge=lfs -text lockable
+#   *.3mf   filter=lfs diff=lfs merge=lfs -text lockable
+#
+# then `git lfs migrate import --include="*.stl,*.step,*.3mf"` to rewrite
+# history. `lockable` makes binaries read-only until `git lfs lock`.
+# ---------------------------------------------------------------------------

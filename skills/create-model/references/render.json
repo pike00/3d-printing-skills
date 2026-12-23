@@ -1,0 +1,9 @@
+{
+  "parts": [
+    {"stl": "export/<slug>.stl", "color": "#f4f1ef"}
+  ],
+  "views": {
+    "hero": {},
+    "top": {"yaw_deg": 0, "pitch_deg": 89.9}
+  }
+}

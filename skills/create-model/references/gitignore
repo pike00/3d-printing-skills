@@ -1,0 +1,5 @@
+gcode/
+*.gcode
+*.bgcode
+*.scad.bak
+.DS_Store
