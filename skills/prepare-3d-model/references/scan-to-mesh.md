@@ -80,15 +80,11 @@ texture files. Measure against a known dimension before preparing it for print.
 
 ## Importing into the repo
 
-Once you have a clean, watertight, scaled STL, bring it in the same way as any
-downloaded mesh:
-
-- Use the **`create-model`** skill in **`import-stl`** mode (STL is the source),
-  or
-- If the object needs precision fit (it mates with another part), consider
-  **reverse-engineering** it as a parametric `create-model` (build123d / OpenSCAD /
-  SolidCraft) model instead of printing the noisy scan directly — a scan is reference
-  geometry, not a guaranteed dimension.
+To adopt a clean, watertight, scaled STL, use
+[create-model's mesh adoption route](../../create-model/SKILL.md#find-or-adopt-an-existing-mesh).
+If the part needs precision fit, use the scan as a reference for a parametric
+[SolidCraft model](../../create-model/references/solidcraft.md) and verify
+critical dimensions from measurements.
 
 ## Security
 

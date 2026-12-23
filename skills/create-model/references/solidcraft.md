@@ -1,11 +1,14 @@
 # SolidCraft authoring
 
-Use SolidCraft for new parametric parts unless another tool is requested.
-`src/<slug>.build.json` is the canonical script. `just build` generates:
+SolidCraft is the supported authoring path for new CAD. For a script-backed
+part, `src/<slug>.build.json` is the canonical source. `just build` generates:
 
 - `src/<slug>.design.json` — Git-diffable design snapshot.
 - `src/<slug>.sc` — editable SolidCraft document with feature timeline.
 - `export/*.stl` — print-ready part exports (plus assembly where applicable).
+
+For a model authored directly in the app without a build script, keep the
+native `.sc` as source instead. Do not maintain both as independent sources.
 
 ## Build and inspect
 

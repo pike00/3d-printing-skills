@@ -14,17 +14,12 @@ Use the requested output format. When the request names an application instead,
 check its current official import documentation and infer the format from the
 intended use. Ask only when editability or required data preservation is unclear.
 
-| Intended use | Select for |
-|---|---|
-| CAD editing | Solid/surface geometry in STEP, Parasolid, or a supported native format |
-| Slicing and printing | STL for plain geometry; 3MF when supported package data matters |
-| Rendering and interchange | GLB/glTF, USD, FBX, OBJ, or another format supported by the destination |
-| Viewing | A supported mesh/scene format with the needed detail and assets |
+Use the [file format guide](file-formats.md) to select the intended output before
+deciding how to convert it.
 
 Record units, up axis/handedness, dimensions, body/object count, placements, and
 any required colors, textures, materials, hierarchy, instances, or animation.
-STL has no reliable unit
-declaration or material data. glTF/GLB uses meters; 3MF declares package units.
+STL does not declare units. glTF/GLB uses metres; 3MF defines model units.
 Convert coordinates when source and destination units or known axis conventions
 differ. Record unknown source axes rather than inventing an orientation.
 Changing an extension does not convert geometry.

@@ -1,21 +1,20 @@
 ---
 name: create-model
-description: Use when designing, editing, finding, adopting, scaffolding, or studio-rendering a 3D-printable part. Use the existing model's CAD system, or SolidCraft by default for a new part. File conversion and repair without adoption belong to prepare-3d-model.
+description: Use when designing or editing a SolidCraft part, finding or adopting a printable model, or studio-rendering a device. File conversion and repair without adoption belong to prepare-3d-model.
 ---
 
 # Create a printable model
 
-Preserve the existing source format. Record critical dimensions, hardware,
-intended print faces and assumptions before authoring. Agree on what the
-finished part has to fit or do; do not infer scale from a screenshot alone.
+Use [SolidCraft](references/solidcraft.md) for new editable CAD. Record critical
+dimensions, hardware, intended print faces, and assumptions before authoring.
+Do not infer scale from a screenshot alone. If SolidCraft is unavailable,
+report the blocker rather than silently switching authoring tools.
 
-| Request | Route |
-|---|---|
-| New editable parametric CAD | [SolidCraft](references/solidcraft.md), if installed |
-| Existing `.scad` or CSG-as-code | [OpenSCAD](references/openscad.md) |
-| Exact solids, measured dimensions or STEP | [build123d](references/build123d-cad.md) |
-| FeatureScript or named Onshape version | [Onshape](references/onshape-cad.md) |
-| Render a part or existing device | [Studio rendering](references/studio-render.md); no scaffold or publication |
+For an existing device made in another CAD system, preserve its original
+source and follow its own build instructions. Do not convert or re-author
+it unless requested. For render-only work use the
+[studio rendering reference](references/studio-render.md) without scaffolding
+or publishing.
 
 Use [FDM fasteners](references/fdm-fasteners.md) to distinguish through-holes,
 nut traps, heat-set insert bores and thread-forming pilots by actual hardware.
@@ -34,8 +33,8 @@ STL as the source. Do not invent recoverable parametric CAD.
 Use [the README template](references/readme-frontmatter.md) for the object,
 source and verified dimensions. Use the [build](references/printing-suggestions-build.md)
 or [import](references/printing-suggestions-import-stl.md) template for reusable
-print guidance. Model source is not a G-code artifact. Verify the chosen CAD
-route's build, dimensions, bodies, print orientation and fresh exports before
+print guidance. Model source is not a G-code artifact. Verify the model's
+build, dimensions, bodies, print orientation, and fresh exports before
 handoff. Use [studio rendering](references/studio-render.md) if a hero is wanted.
 Only slice on request using [print-prep](../print-prep/SKILL.md). Only commit or
 publish if authorized, using [repo-housekeeping](../repo-housekeeping/SKILL.md).
