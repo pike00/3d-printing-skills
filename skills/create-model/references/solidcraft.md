@@ -28,9 +28,9 @@ build *PARAMS:
 - `solidcraft-cli eval src/<slug>.design.json` reports bounding boxes, volumes,
   and mass. Use `file.export` in the script; record `body.print_face` for each
   printable body and use `lay_on_print_faces: true` for per-part STLs.
-- For readable source control diffs use `*.sc text -diff diff=solidcraft` in
-  `.gitattributes` and `git config diff.solidcraft.textconv 'solidcraft-cli textconv'`.
-  Ignore `*.sc.bak` and `~.*.sc.lock`.
+- For source control reviews, compare the build script and generated design
+  JSON. Review the editable `.sc` in SolidCraft rather than installing a Git
+  text conversion driver. Ignore `*.sc.bak` and `~.*.sc.lock`.
 
 ## Model conventions
 

@@ -6,11 +6,14 @@ For mesh checks without slicing, use [inspection](convert-inspect.md) and
 
 ## Auto-orientation — Tweaker-3
 
-Review the upstream tool before running it from a user-selected tools directory:
+If the operator has already approved and installed Tweaker-3, set
+`TWEAKER_SCRIPT` to that absolute path and `GEOMETRY_PYTHON` to its existing
+approved interpreter. Do not run a copy from a model download or clone a
+repository to satisfy an orientation request. Otherwise choose a print face in
+the user's existing geometry or slicer tool.
 
 ```sh
-git clone https://github.com/ChristophSchranz/Tweaker-3 "$tools/Tweaker-3"
-uv run "$tools/Tweaker-3/Tweaker.py" -i model.stl -o oriented.stl -x
+"$GEOMETRY_PYTHON" "$TWEAKER_SCRIPT" -i "$input" -o "$new_output" -x
 ```
 
 Inspect the rotated STL, bed contact and load direction yourself; a heuristic

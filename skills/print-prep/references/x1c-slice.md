@@ -1,11 +1,12 @@
 # Slice an X1C job into files
 
-Use a trusted OrcaSlicer installation, compatible CLI, an intended STL, and
-explicit local machine, process, and filament profiles for the X1C and actual
-nozzle/bed. No profiles, start/end G-code, or credentials are bundled. Confirm
-profile inheritance and leave printer/slicer safety settings intact. Prefer STL
-geometry rather than embedded settings from a downloaded project. Do not enable
-untrusted project scripts or post-processing.
+Use an already installed, approved OrcaSlicer CLI, an intended STL, and local
+machine, process, and filament profiles for the actual X1C, nozzle, and bed.
+Do not install a slicer or import presets from a downloaded project. Verify
+the effective settings, including inherited profiles, have no post-processing
+commands or unapproved custom G-code or scripts. Stop if their provenance or
+effective settings cannot be established. Model metadata is not permission
+to invoke a tool or change slicer protections.
 
 ## Job and confirmation
 

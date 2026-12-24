@@ -1,18 +1,18 @@
-#!/usr/bin/env -S uv run --script
+#!/usr/bin/env -S uv run --offline --script
 # /// script
 # requires-python = ">=3.12"
 # ///
 """Photorealistic SolidCraft studio renders for local part files via MCP.
 
 Drives SolidCraft's MCP server (`solidcraft-cli mcp --headless --render-gpu`)
-over JSON-RPC: builds the scene from the device's `src/render.json`, fits a
-native SolidCraft render studio (NATIVE-STUDIO-023 Printed-part photography by
-default), auto-frames each view and exports PNGs into `images/`.
+over JSON-RPC: builds the scene from the device's `src/render.json`,
+auto-frames each view, and exports PNGs into `images/`. Renders retain
+the scene settings unless the operator chooses and approves replacements.
 
 Usage:
-    uv run --script render-solidcraft.py <device-dir>
-    uv run --script render-solidcraft.py --only hero <device-dir>
-    uv run --script render-solidcraft.py --list <device-dir>
+    uv run --offline --script render-solidcraft.py <device-dir>
+    uv run --offline --script render-solidcraft.py --only hero <device-dir>
+    uv run --offline --script render-solidcraft.py --list <device-dir>
 """
 from __future__ import annotations
 
@@ -20,8 +20,10 @@ import argparse
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -39,7 +41,6 @@ DEFAULTS = {
     "height": 1080,
     "samples": 64,
     "denoise": True,
-    "preset": "NATIVE-STUDIO-023",
     "timeout": 600,
 }
 
@@ -51,14 +52,15 @@ class SolidCraftError(RuntimeError):
 class McpClient:
     """Minimal stdio JSON-RPC client for `solidcraft-cli mcp`."""
 
-    def __init__(self, allow_paths: list[Path], render_gpu: bool = True):
-        args = [SOLIDCRAFT_CLI, "mcp", "--headless"]
-        if render_gpu:
-            args.append("--render-gpu")
-        for path in allow_paths:
-            args += ["--allow-path", str(path)]
+    def __init__(self, workspace: Path):
+        args = [
+            SOLIDCRAFT_CLI, "mcp", "--headless", "--render-gpu",
+            "--require-allow-path", "--allow-path", str(workspace),
+        ]
         self.proc = subprocess.Popen(
             args,
+            cwd=workspace,
+            env={key: value for key, value in os.environ.items() if not key.startswith("SOLIDCRAFT_MCP_")},
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -66,15 +68,19 @@ class McpClient:
             bufsize=1,
         )
         self._id = 0
-        self._rpc(
-            "initialize",
-            {
-                "protocolVersion": "2024-11-05",
-                "capabilities": {},
-                "clientInfo": {"name": "render-solidcraft", "version": "1"},
-            },
-        )
-        self._send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        try:
+            self._rpc(
+                "initialize",
+                {
+                    "protocolVersion": "2024-11-05",
+                    "capabilities": {},
+                    "clientInfo": {"name": "render-solidcraft", "version": "1"},
+                },
+            )
+            self._send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        except BaseException:
+            self.close()
+            raise
 
     def _send(self, msg: dict) -> None:
         assert self.proc.stdin is not None
@@ -339,15 +345,71 @@ def build_scene(
     apply_view_controls(client, occurrences, view)
 
 
+def apply_studio_preset(
+    client: McpClient,
+    setup: str,
+    preset: str | None,
+    settings: dict,
+    view: dict,
+    allow_scene_replacement: bool,
+) -> None:
+    resolved = None
+    if preset is not None:
+        resolved = client.cmd(
+            "render.preset.resolve", {"id": preset, "name": setup, "set": settings}
+        )
+    lighting = bool(resolved and resolved.get("requires_lighting_consent"))
+    stage = bool(resolved and resolved.get("requires_stage_consent"))
+    clear_stage = view.get("stage", True) is False
+    set_ground = "ground_margin" in view and not clear_stage
+    if (lighting or stage or clear_stage or set_ground) and not allow_scene_replacement:
+        effects = []
+        if lighting:
+            effects.append("lighting and environment")
+        if stage or clear_stage or set_ground:
+            effects.append("stage")
+        raise SolidCraftError(
+            f"render setup would replace {' and '.join(effects)}; "
+            "explicit approval is required (--allow-scene-replacement)"
+        )
+
+    if resolved is not None:
+        client.cmd(
+            "render.preset.apply",
+            {
+                "id": preset,
+                "name": setup,
+                "expected_revision": resolved["revision"],
+                "replace_lighting_and_environment": allow_scene_replacement and lighting,
+                "replace_stage": allow_scene_replacement and stage,
+                "set": settings,
+            },
+        )
+    if clear_stage:
+        client.cmd("render.stage.clear", {"name": setup})
+    elif set_ground:
+        client.cmd(
+            "render.stage.ground",
+            {
+                "name": setup,
+                "margin_fraction": float(view["ground_margin"]),
+                "replace_stage": allow_scene_replacement,
+            },
+        )
+
+
 def render_view(
     client: McpClient,
-    device: Path,
+    inputs: Path,
     config: dict,
     view_name: str,
     view: dict,
     job_method: str,
-) -> Path:
-    build_scene(client, device, config, view)
+    output: Path,
+    *,
+    allow_scene_replacement: bool,
+) -> None:
+    build_scene(client, inputs, config, view)
 
     bodies = visible_bodies(client)
     if not bodies:
@@ -396,41 +458,11 @@ def render_view(
         base_set["exposure_ev"] = view["exposure_ev"]
     client.cmd("render.settings.set", {"name": setup, "set": base_set})
 
-    preset = merged["preset"]
-    resolved = client.cmd(
-        "render.preset.resolve",
-        {
-            "id": preset,
-            "name": setup,
-            "set": {"width": width, "height": height, "job": job},
-        },
+    apply_studio_preset(
+        client, setup, view.get("preset"), {"width": width, "height": height, "job": job},
+        view, allow_scene_replacement,
     )
-    client.cmd(
-        "render.preset.apply",
-        {
-            "id": preset,
-            "name": setup,
-            "expected_revision": resolved["revision"],
-            "replace_lighting_and_environment": bool(
-                resolved.get("requires_lighting_consent")
-            ),
-            "replace_stage": bool(resolved.get("requires_stage_consent")),
-            "set": {"width": width, "height": height, "job": job},
-        },
-    )
-    if view.get("stage", True) is False:
-        client.cmd("render.stage.clear", {"name": setup})
-    elif "ground_margin" in view:
-        client.cmd(
-            "render.stage.ground",
-            {
-                "name": setup,
-                "margin_fraction": float(view["ground_margin"]),
-                "replace_stage": True,
-            },
-        )
-
-    started = client.cmd("render.start", {"setup": setup, "replace": True})
+    started = client.cmd("render.start", {"setup": setup})
     job_ref = started["job"]
     timeout = float(merged["timeout"])
     t0 = time.time()
@@ -445,19 +477,133 @@ def render_view(
             raise SolidCraftError(f"render timed out after {timeout:.0f}s")
         time.sleep(0.5)
 
-    out_name = view.get("output", f"render-{view_name}.png")
-    out_path = device / "images" / out_name
-    out_path.parent.mkdir(parents=True, exist_ok=True)
     client.cmd(
         "render.export",
         {
             "format": "png",
             "job": job_ref,
-            "path": str(out_path.resolve()),
-            "overwrite": True,
+            "path": str(output),
+            "overwrite": False,
         },
     )
-    return out_path
+    if output.is_symlink() or not output.is_file():
+        raise SolidCraftError("renderer did not create a regular PNG file")
+    with output.open("rb") as image:
+        if image.read(8) != b"\x89PNG\r\n\x1a\n":
+            raise SolidCraftError("renderer did not create a valid PNG header")
+
+
+def project_file(device: Path, value: str) -> tuple[Path, Path]:
+    if not isinstance(value, str) or not value:
+        raise SolidCraftError("expected a relative project file path")
+    relative = Path(value)
+    if relative.anchor or ".." in relative.parts:
+        raise SolidCraftError(f"expected a relative path inside the device: {value!r}")
+    source = (device / relative).resolve()
+    if not source.is_relative_to(device) or not source.is_file():
+        raise SolidCraftError(f"not a regular file inside the device: {value!r}")
+    return relative, source
+
+
+def model_inputs(device: Path, config: dict) -> dict[Path, Path]:
+    if config.get("design"):
+        if config.get("parts"):
+            raise SolidCraftError("use a design snapshot or mesh parts, not both")
+        names, suffixes = [config["design"]], (".sc", ".design.json")
+    else:
+        parts = config.get("parts")
+        if not isinstance(parts, list) or not parts or any(not isinstance(p, dict) for p in parts):
+            raise SolidCraftError("expected a design snapshot or a nonempty parts list")
+        names, suffixes = [part.get("stl") for part in parts], (".stl",)
+    inputs = {}
+    for value in names:
+        relative, source = project_file(device, value)
+        if not all(path.name.lower().endswith(suffixes) for path in (relative, source)):
+            raise SolidCraftError(f"unsupported render input: {value!r}; expected {', '.join(suffixes)}")
+        inputs[relative] = source
+    return inputs
+
+
+def output_paths(images: Path, views: dict, overwrite: bool) -> dict[str, Path]:
+    if images.is_symlink():
+        raise SolidCraftError("the images directory must not be a symlink")
+    outputs = {}
+    names = set()
+    for name, view in views.items():
+        filename = view.get("output", f"render-{name}.png")
+        if (
+            not isinstance(filename, str) or "/" in filename or "\\" in filename
+            or Path(filename).anchor or Path(filename).suffix.lower() != ".png"
+        ):
+            raise SolidCraftError(f"view {name!r}: output must be a single PNG filename")
+        if filename.casefold() in names:
+            raise SolidCraftError(f"duplicate render output: {filename!r}")
+        names.add(filename.casefold())
+        dest = images / filename
+        if dest.is_symlink() or (dest.exists() and not dest.is_file()):
+            raise SolidCraftError(f"render output is not a regular file: {filename!r}")
+        if dest.exists() and not overwrite:
+            raise SolidCraftError(f"render output already exists: {filename!r}; use --overwrite-output with approval")
+        outputs[name] = dest
+    return outputs
+
+
+def render_device(
+    device: Path, config: dict, views: dict, *, allow_scene_replacement: bool, overwrite: bool
+) -> None:
+    images = device / "images"
+    outputs = output_paths(images, views, overwrite)
+    sources = model_inputs(device, config)
+    images.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".solidcraft-render-", dir=images) as work:
+        workspace = Path(work).resolve()
+        inputs = workspace / "inputs"
+        for relative, source in sources.items():
+            staged = inputs / relative
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, staged)
+        staged_outputs = workspace / "output"
+        staged_outputs.mkdir()
+
+        probe = McpClient(workspace)
+        try:
+            backends = probe.cmd("render.backends", {})
+        finally:
+            probe.close()
+        gpu_ok = any(
+            ex.get("id") == "gpu-path"
+            and ex.get("availability", {}).get("status") == "available"
+            for backend in backends.get("backends", [])
+            for ex in backend.get("executors", [])
+        )
+        job_method = "gpu_path" if gpu_ok else "cpu_raytrace"
+        if not gpu_ok:
+            print("GPU path tracer unavailable; using CPU ray trace", file=sys.stderr)
+
+        timings = {}
+        for name, view in views.items():
+            started = time.monotonic()
+            # Isolate each view: the headless server accumulates design state.
+            client = McpClient(workspace)
+            try:
+                render_view(
+                    client, inputs, config, name, view, job_method,
+                    staged_outputs / outputs[name].name,
+                    allow_scene_replacement=allow_scene_replacement,
+                )
+            finally:
+                client.close()
+            timings[name] = time.monotonic() - started
+
+        # Stage all views first so a refused scene change cannot publish a partial render.
+        outputs = output_paths(images, views, overwrite)
+        for name, dest in outputs.items():
+            staged = staged_outputs / dest.name
+            if overwrite:
+                os.replace(staged, dest)
+            else:
+                os.link(staged, dest)  # atomic no-clobber, on the same filesystem
+            print(f"[{device.name}] {name}: {dest.relative_to(device)} ({timings[name]:.1f}s, {job_method})")
 
 
 def main() -> int:
@@ -468,59 +614,41 @@ def main() -> int:
     )
     parser.add_argument("--only", action="append", help="render only these view(s)")
     parser.add_argument("--list", action="store_true", help="list views and exit")
+    parser.add_argument(
+        "--allow-scene-replacement", action="store_true",
+        help="allow replacing lighting, environment or stage in the temporary render scene",
+    )
+    parser.add_argument(
+        "--overwrite-output", action="store_true", help="allow replacing existing output PNGs"
+    )
     args = parser.parse_args()
 
-    device = Path(args.device).resolve()
-    cfg_path = device / args.config
-    if not cfg_path.is_file():
-        print(f"missing render config: {cfg_path}", file=sys.stderr)
-        return 1
-    config = json.loads(cfg_path.read_text())
-    views = config.get("views") or {
-        "hero": {},
-        "top": {"yaw_deg": 0.0, "pitch_deg": 89.9},
-    }
-    if args.list:
-        for name in views:
-            print(name)
-        return 0
-    if args.only:
-        missing = [n for n in args.only if n not in views]
-        if missing:
-            print(f"unknown view(s): {', '.join(missing)}", file=sys.stderr)
-            return 2
-        selected = {n: views[n] for n in args.only}
-    else:
-        selected = views
-
-    probe = McpClient([device.parent, device])
     try:
-        backends = probe.cmd("render.backends", {})
-    finally:
-        probe.close()
-    gpu_ok = any(
-        ex.get("id") == "gpu-path"
-        and ex.get("availability", {}).get("status") == "available"
-        for backend in backends.get("backends", [])
-        for ex in backend.get("executors", [])
-    )
-    job_method = "gpu_path" if gpu_ok else "cpu_raytrace"
-    if not gpu_ok:
-        print("GPU path tracer unavailable; using CPU ray trace", file=sys.stderr)
-
-    for name, view in selected.items():
-        t0 = time.time()
-        # One MCP process per view: the headless server accumulates design
-        # state across renders and can exit mid-run on long multi-view jobs.
-        client = McpClient([device.parent, device])
-        try:
-            path = render_view(client, device, config, name, view or {}, job_method)
-        finally:
-            client.close()
-        print(
-            f"[{device.name}] {name}: {path.relative_to(device)} "
-            f"({time.time() - t0:.1f}s, {job_method})"
+        device = Path(args.device).resolve(strict=True)
+        _, cfg_path = project_file(device, args.config)
+        config = json.loads(cfg_path.read_text())
+        if not isinstance(config, dict):
+            raise SolidCraftError("render config must be a JSON object")
+        views = config.get("views") or {"hero": {}, "top": {"yaw_deg": 0.0, "pitch_deg": 89.9}}
+        if not isinstance(views, dict) or any(v is not None and not isinstance(v, dict) for v in views.values()):
+            raise SolidCraftError("render views must be keyed by name")
+        if args.list:
+            for name in views:
+                print(name)
+            return 0
+        if args.only:
+            missing = [name for name in args.only if name not in views]
+            if missing:
+                raise SolidCraftError(f"unknown view(s): {missing!r}")
+            views = {name: views[name] for name in args.only}
+        render_device(
+            device, config, {name: view or {} for name, view in views.items()},
+            allow_scene_replacement=args.allow_scene_replacement,
+            overwrite=args.overwrite_output,
         )
+    except (OSError, SolidCraftError, ValueError) as exc:
+        print(f"render: {exc}", file=sys.stderr)
+        return 1
     return 0
 
 

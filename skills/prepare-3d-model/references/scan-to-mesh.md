@@ -28,18 +28,13 @@ input.
 
 ## Reconstruction pipeline
 
-Check installed tools and their host/GPU requirements before choosing a route.
-Install only what the selected route needs.
+Check availability and host/GPU requirements. Use an already approved
+installation and report missing prerequisites without installing anything.
 
 ### Route A — COLMAP CLI (scriptable, reproducible, headless-capable)
 
 COLMAP does Structure-from-Motion (sparse) then Multi-View Stereo (dense),
 exporting geometry to clean up in [mesh repair](repair.md).
-
-Install (Homebrew, ARM64):
-```
-brew install colmap
-```
 
 Basic run over an image folder:
 ```

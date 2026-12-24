@@ -9,16 +9,11 @@ Fusion archives.
 
 ## Converter
 
-Prefer an available `cadmpeg` executable. Otherwise, read the [official release
-metadata](https://api.github.com/repos/cadmpeg/cadmpeg/releases/latest), download
-the release archive matching `uname -sm` into a fresh temporary directory, verify
-its SHA-256 against the paired published checksum, inspect its members, and
-extract there. A permanent installation is unnecessary. Keep the source CAD file
-local throughout conversion.
-
-Tested on macOS ARM64 with cadmpeg v0.6.0 on 2026-10-03. Consult the
-[official usage and support profiles](https://github.com/cadmpeg/cadmpeg) and the
-installed executable's `--help` before relying on flags from another version.
+Use an existing `cadmpeg` executable previously approved by the operator. Set
+`CADMPEG` to that absolute path, not to a file alongside a downloaded model.
+Check the installed version's supported operations before use. If it is
+unavailable, request a STEP from the source application or report the
+conversion is blocked. Do not fetch or unpack converter releases in this workflow.
 
 ## Conversion
 
@@ -49,13 +44,13 @@ exception to geometry, topology, units, missing bodies, or unexplained findings.
 
 ## Independent verification
 
-Load the STEP with CadQuery/OpenCascade, a different geometry engine from the
-converter. Run through `uv`; compare expected body/face counts and available
-source bounds from the CADIR dump. Do not hardcode this session's dimensions or
+Load the STEP with independently installed, operator-approved CadQuery/OpenCascade.
+Set `GEOMETRY_PYTHON` to the interpreter of that existing environment. Compare
+body and face counts and available source bounds from the CADIR dump; do not
 assume every input has one body.
 
 ```sh
-uv run --python 3.12 --with 'cadquery==2.8.0' python - "$STEP" "$SOURCE_JSON" <<'PY'
+"$GEOMETRY_PYTHON" - "$STEP" "$SOURCE_JSON" <<'PY'
 import json
 import sys
 import cadquery as cq

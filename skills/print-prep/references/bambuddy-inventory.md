@@ -12,8 +12,8 @@ The optional reader uses only `GET /api/v1/printers/` and
 `GET /api/v1/printers/{id}/status`:
 
 ```sh
-uv run --script "$SKILL_DIR/scripts/ams_bambuddy.py"
-uv run --script "$SKILL_DIR/scripts/ams_bambuddy.py" --material "$material"
+uv run --offline --script "$SKILL_DIR/scripts/ams_bambuddy.py"
+uv run --offline --script "$SKILL_DIR/scripts/ams_bambuddy.py" --material "$material"
 ```
 
 Use `--printer-id` if the service lists more than one active X1C. Use `--color`
