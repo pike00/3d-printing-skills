@@ -19,9 +19,10 @@ invoked skill's `SKILL.md`.
 
 SolidCraft is the authoring path for new CAD designs. Existing devices keep
 their original source and build recipes; the former authoring guides are in
-Git history. Choose your own trusted slicer and printer, process, and filament
-presets. The optional Bambuddy reader requires an HTTPS URL and a read-status
-key supplied through the environment. It does not control the printer.
+Git history. The slicing workflow uses OrcaSlicer with your own trusted
+printer, process, and filament presets. The optional Bambuddy reader needs an
+HTTPS URL and a read-status key from the environment. It does not control the
+printer.
 
 **Files only:** the printing workflow never sends a job to a printer. A
 completed model, job brief, slice, or Git release is not authorization to print.

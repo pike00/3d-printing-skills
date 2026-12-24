@@ -1,6 +1,6 @@
 ---
 name: print-prep
-description: Use when choosing filament, tuning settings, troubleshooting a print, reading loaded X1C filament from Bambuddy, generating G-code, or inspecting an open OrcaSlicer project. Files only; never dispatch a print.
+description: Use when choosing filament, tuning settings, troubleshooting a print, reading loaded X1C filament from Bambuddy, slicing with OrcaSlicer, or inspecting its open desktop project. Files only; never dispatch a print.
 ---
 
 # Prepare a print
@@ -11,7 +11,6 @@ description: Use when choosing filament, tuning settings, troubleshooting a prin
 | What's loaded in the X1C? | [Bambuddy inventory](references/bambuddy-inventory.md): if configured, the only live source for this workflow |
 | Prepare X1C G-code or a real slicer estimate | [Files-only OrcaSlicer workflow](references/x1c-slice.md), with explicit printer, process and filament profiles |
 | Inspect or explicitly edit an open OrcaSlicer project | [Desktop OrcaSlicer MCP](references/orcaslicer-desktop.md) |
-| Slice for a specifically chosen non-X1C PrusaSlicer profile | [PrusaSlicer](references/prusaslicer.md) |
 
 Reusable model advice, the selected job brief, the editable slicer project, and
 the generated G-code are separate artifacts. If a task only needs geometry work,
