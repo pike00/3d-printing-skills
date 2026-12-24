@@ -1,12 +1,13 @@
 ---
 name: prepare-3d-model
-description: Use when inspecting, repairing, orienting, previewing, or converting an existing 3D file, or reconstructing a mesh from photos. Delivers geometry, not G-code or a device repository.
+description: Use when choosing a 3D file format, inspecting, repairing, orienting, previewing, or converting an existing 3D file, or reconstructing a mesh from photos. Delivers geometry, not G-code or a device repository.
 ---
 
 # Prepare 3D geometry
 
 | Need | Reference |
 |---|---|
+| Choose a format for authoring, CAD exchange, viewing, slicing, or print handoff | [File format guide](references/file-formats.md) |
 | Inspect topology, body count, dimensions, wall thickness, or make a thumbnail | [Inspection tools](references/convert-inspect.md) |
 | Repair holes, normals, disconnected shells, or non-manifold edges | [Repair ladder](references/repair.md) |
 | Convert CAD, meshes or scenes and preserve relevant 3MF objects or colors | [Conversion](references/conversion.md), including [Fusion to STEP](references/fusion-to-step.md) |

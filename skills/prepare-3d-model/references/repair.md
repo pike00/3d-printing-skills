@@ -63,9 +63,7 @@ still show overhang/thin-wall interactively but don't emit them via CLI.
 
 ## manifold3d — the modern repair/CSG kernel
 
-`manifold3d` (PyPI, Apache-2.0, v3.5.x) is a GPU-parallel geometry kernel that
-**guarantees manifold output**. It's now embedded in OpenSCAD, Blender, Trimesh, and
-Godot, so your existing Trimesh pipeline can already call into it. Use it for:
+`manifold3d` is a geometry kernel that Trimesh can use for mesh operations:
 
 - **Repair** — `manifold3d.Mesh.merge(...)` fixes slightly non-manifold meshes losslessly.
 - **Robust booleans** — `trimesh.boolean.union([...], engine='manifold')` for guaranteed-manifold CSG on arbitrary meshes.
