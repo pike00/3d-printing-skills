@@ -58,8 +58,8 @@ uv run --with print-doctor print-doctor check model.stl --format markdown
 
 Pair it with **manifold3d** (below) for the repair half. Caveat: it's a small,
 personal-maintained tool — validation is best-effort (ray-cast thickness is approximate),
-so treat its numbers as a pre-flight signal, not a guarantee. GUI slicers (PrusaSlicer/Orca)
-still show overhang/thin-wall interactively but don't emit them via CLI.
+so treat its numbers as a pre-flight signal, not a guarantee. Inspect thin
+features and supports in the OrcaSlicer preview before handing off a print.
 
 ## manifold3d — the modern repair/CSG kernel
 

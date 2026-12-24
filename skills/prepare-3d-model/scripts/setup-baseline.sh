@@ -21,32 +21,11 @@ for f in admesh assimp f3d; do
   fi
 done
 
-# --- PrusaSlicer (cask): headless slice + --info/--repair diagnostics ---
-if brew list --cask prusaslicer >/dev/null 2>&1 || [ -d "/Applications/PrusaSlicer.app" ]; then
-  echo "ok    prusaslicer (cask)"
-else
-  echo "install prusaslicer ..."
-  brew install --cask prusaslicer
-fi
-
-# PrusaSlicer ships no PATH binary — expose the in-bundle CLI as `prusa-slicer`.
-PS_BIN="/Applications/PrusaSlicer.app/Contents/MacOS/PrusaSlicer"
-PS_LINK="$HOME/.local/bin/prusa-slicer"
-if [ -x "$PS_BIN" ]; then
-  mkdir -p "$HOME/.local/bin"
-  if [ "$(readlink "$PS_LINK" 2>/dev/null || true)" != "$PS_BIN" ]; then
-    ln -sf "$PS_BIN" "$PS_LINK"
-    echo "link  prusa-slicer -> $PS_BIN"
-  else
-    echo "ok    prusa-slicer symlink"
-  fi
-fi
-
 # --- Python deps (trimesh, cascadio) are PEP-723 uv-script deps, NOT global installs. ---
 # The bundled scripts and reference one-liners pull them per-run via `uv run --with ...`.
 echo
 echo "baseline ready. Verify:"
-echo "  admesh --version ; assimp version ; f3d --version ; prusa-slicer --help | head -1"
+echo "  admesh --version ; assimp version ; f3d --version"
 echo
 echo "Lazy (install on first escalation, not here):"
 echo "  pymeshlab   uv run --with 'pymeshlab>=2023.12' ...   (non-manifold edge repair)"

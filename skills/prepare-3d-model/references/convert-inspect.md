@@ -65,9 +65,3 @@ For a thumbnail, use `f3d model.stl --output=thumbnail.png --resolution=1024,102
 
 **Quick "is it broken?"** — prefer `admesh model.stl` (see repair.md) for a one-second
 human-readable defect report; use trimesh when you need the values programmatically.
-
-### prusa-slicer --info (fast manifold/volume readout)
-```
-prusa-slicer --info model.stl     # size_x/y/z, number_of_facets, manifold=yes/no, volume, number_of_parts
-```
-Manifold + hole status only — no overhang/thin-wall geometry.
