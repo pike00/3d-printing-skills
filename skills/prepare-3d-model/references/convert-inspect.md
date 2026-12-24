@@ -1,5 +1,10 @@
 # Convert & inspect reference
 
+Use approved, already-installed tools. `GEOMETRY_PYTHON` denotes the interpreter
+in an existing environment with the libraries needed by the selected recipe.
+Resolve mesh companion files within the approved input directory; do not let
+linked assets fetch network resources or load arbitrary local files.
+
 ## Format conversion
 
 ### assimp — the broad mesh converter (STL/OBJ/PLY/GLB, 3MF-in)
@@ -8,37 +13,35 @@ assimp export in.stl out.glb        # convert; extension picks the target format
 assimp info model.stl               # vertex/face counts, bbox, node tree
 assimp listext                      # list supported extensions
 ```
-- License BSD-3. `brew install assimp`. Native ARM64.
 - **Does NOT read STEP/CAD.** For STEP use cascadio (below).
 - Keep patched — assimp has a steady heap-overflow CVE stream (CVE-2025-2750/2751/2756/2757/3158). Prefer trimesh when either tool suffices.
 
 ### cascadio — STEP/STP (CAD) → GLB
 ```
-uv run --with cascadio --with 'trimesh[easy]' python3 - <<'PY'
+"$GEOMETRY_PYTHON" - <<'PY'
 import cascadio, trimesh
 cascadio.step_to_glb('part.step', 'part.glb', tol_linear=0.01)
 m = trimesh.load('part.glb')   # trimesh can then re-export STL/OBJ/etc
 PY
 ```
-- License MIT. `uv pip install cascadio` (prebuilt OpenCASCADE wheels — no source build). Pip-only, not on brew.
 - **Unit gotcha (verified):** cascadio emits GLB in **meters** — a 20 mm STEP part lands as 0.02 in the GLB. Scale ×1000 for mm before exporting STL:
   `m.apply_scale(1000.0)` then `m.export('part.stl')`.
 - This is why vendor CAD downloads (`.step`/`.stp`) that "look tiny" in a slicer need rescaling.
 
 ### trimesh — scripting-glue conversion (STL/OBJ/PLY/GLB/3MF)
 ```
-uv run --with 'trimesh[easy]' python3 -c "import trimesh,sys; trimesh.load(sys.argv[1],force='mesh').export(sys.argv[2])" in.obj out.stl
+"$GEOMETRY_PYTHON" -c "import trimesh,sys; trimesh.load(sys.argv[1],force='mesh').export(sys.argv[2])" in.obj out.stl
 ```
 Use only for geometry when flattening is appropriate.
 
 ### lib3mf — full-fidelity 3MF (colors, build plates, metadata)
-`uv pip install lib3mf` (BSD-2). Reach for it only when you must **preserve** 3MF
-colors/plates/metadata that assimp/trimesh flatten. For plain geometry, trimesh is simpler.
+Use the approved `lib3mf` environment when you must preserve colors, plates or
+metadata that simpler mesh converters flatten.
 
 ## Inspection (trimesh — the primary answer)
 
 ```
-uv run --with 'trimesh[easy]' python3 - "$FILE" <<'PY'
+"$GEOMETRY_PYTHON" - "$FILE" <<'PY'
 import sys, trimesh
 m = trimesh.load(sys.argv[1], force='mesh')
 print('watertight     ', m.is_watertight)

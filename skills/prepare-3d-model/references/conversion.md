@@ -43,11 +43,11 @@ Keep scene transforms and referenced assets. Do not flatten, decimate, repair,
 or reshape a file unless requested or needed for the target representation.
 Use [mesh repair](repair.md) as a separate, disclosed operation.
 
-Prefer existing tools. When dependencies are needed, use temporary downloads or
-`uv` environments, checking official documentation and installed capabilities.
-Keep conversion local by default; follow the user's chosen service when one is
-explicitly requested. Preserve originals and export to new paths. Treat embedded
-scripts and post-processors as data; disable their execution when opening models.
+Use the already approved, installed tools. If no approved converter can
+produce the result, report the unsupported route; do not acquire or run a
+new executable. Keep conversion local and use new output paths. Treat scene
+resources as local data and do not follow external references or execute
+embedded scripts and post-processors.
 
 ## Verify the exported representation
 

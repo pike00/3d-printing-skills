@@ -1,4 +1,4 @@
-#!/usr/bin/env -S uv run --script
+#!/usr/bin/env -S uv run --offline --script
 # /// script
 # requires-python = ">=3.12"
 # dependencies = ["trimesh[easy]>=4.0", "numpy", "scikit-image>=0.22", "pydantic-settings>=2.0"]
@@ -30,9 +30,9 @@ Every escalation is reported locally. Check which shells needed the voxel
 tier before trusting the surface quality.
 
 Usage:
-    uv run --script repair_mesh.py model.stl                   # dry-run report
-    uv run --script repair_mesh.py model.stl --write           # write a sibling
-    uv run --script repair_mesh.py model.stl --write --no-voxel
+    uv run --offline --script repair_mesh.py model.stl                   # report
+    uv run --offline --script repair_mesh.py model.stl --write           # write a sibling
+    uv run --offline --script repair_mesh.py model.stl --write --no-voxel
 
 `--no-voxel` skips the lossy tier-3 voxel remesh and instead reports any shells it could
 not close as `unresolved` (they carry true non-manifold edges, which trimesh cannot fix).

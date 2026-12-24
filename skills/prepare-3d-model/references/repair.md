@@ -5,6 +5,9 @@ holes, flipped normals, stray slivers, and sometimes **true non-manifold edges**
 shared by 3+ faces). Fix with the lightest tier that works — never jump straight to
 remeshing, which destroys surface detail.
 
+`GEOMETRY_PYTHON` denotes the operator's existing interpreter with the required
+geometry libraries. Use only approved tools already available on the system.
+
 ## The ladder (stop at the first that closes the mesh)
 
 1. **Diagnose first (1 second):** `admesh model.stl`
@@ -13,13 +16,13 @@ remeshing, which destroys surface detail.
    (`--fill-holes`, `--normal-directions`) but leaves genuine non-manifold junctions.
 
 2. **Local repair:** run the bundled helper on a copy or write a sibling export:
-   `uv run --script "$SKILL_DIR/scripts/repair_mesh.py" model.stl --write --no-voxel`.
+   `"$GEOMETRY_PYTHON" "$SKILL_DIR/scripts/repair_mesh.py" model.stl --write --no-voxel`.
    Do not overwrite input by default. It reports repaired shells and unresolved
    edges. If surface change is acceptable, omit `--no-voxel` for the last-resort
    voxel tier. Compare the result's dimensions and shape before using it.
 
 3. **True non-manifold edges:** use
-   `uv run --script "$SKILL_DIR/scripts/nonmanifold_repair.py" model.stl`.
+   `"$GEOMETRY_PYTHON" "$SKILL_DIR/scripts/nonmanifold_repair.py" model.stl`.
    PyMeshLab removes or splits faces at the defect, then closes resulting holes.
    Use `--split-vertices` for the split method, or `--max-hole` for a different
    repair cap. Inspect the resulting shape; repaired geometry is not guaranteed
@@ -27,8 +30,8 @@ remeshing, which destroys surface detail.
 
 4. **Last resort, mixed defects (may alter the sculpt):**
    `blender --background --python "$SKILL_DIR/scripts/make_manifold.py" -- in.stl out.stl`
-   Needs `brew install --cask blender`. Runs the 3D-Print-Toolbox `Make Manifold`
-   (`print3d_clean_non_manifold`) after remove-doubles + normal recalc. Most aggressive —
+   Requires an approved Blender installation with 3D Print Toolbox already
+   available. Its `Make Manifold` operation runs after remove-doubles and normal recalc;
    it deletes/patches geometry to force closure. Use only when tiers 2–3 both fail.
 
 ## Why not just voxel-remesh everything?
@@ -39,7 +42,7 @@ remove fine detail. Prefer `--no-voxel` and PyMeshLab when shape fidelity matter
 ## Confirming a repair
 
 ```
-uv run --with 'trimesh[easy]' python3 -c "import trimesh,sys; m=trimesh.load(sys.argv[1],force='mesh'); print('watertight',m.is_watertight,'bodies',m.body_count)" fixed.stl
+"$GEOMETRY_PYTHON" -c "import trimesh,sys; m=trimesh.load(sys.argv[1],force='mesh'); print('watertight',m.is_watertight,'bodies',m.body_count)" fixed.stl
 ```
 Or re-run `admesh fixed.stl` and check disconnected-edge counts are 0.
 
@@ -52,8 +55,8 @@ via ray-cast, overhangs, self-intersections, isolated slivers), scores 0–100, 
 Markdown/HTML/**JSON** with CI-friendly exit codes (critical → exit 1).
 
 ```
-uv run --with print-doctor print-doctor check model.stl --json
-uv run --with print-doctor print-doctor check model.stl --format markdown
+print-doctor check model.stl --json
+print-doctor check model.stl --format markdown
 ```
 
 Pair it with **manifold3d** (below) for the repair half. Caveat: it's a small,
@@ -69,7 +72,7 @@ features and supports in the OrcaSlicer preview before handing off a print.
 - **Robust booleans** — `trimesh.boolean.union([...], engine='manifold')` for guaranteed-manifold CSG on arbitrary meshes.
 
 ```
-uv run --with manifold3d --with 'trimesh[easy]' python3 -c "import trimesh,manifold3d; ..."
+"$GEOMETRY_PYTHON" -c "import trimesh,manifold3d; ..."
 ```
 
 It is a repair/CSG kernel, **not** a printability checker — pair it with `print-doctor`
